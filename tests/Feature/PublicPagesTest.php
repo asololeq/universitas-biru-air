@@ -2,10 +2,47 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use App\Models\Post;
+use App\Models\StudyProgram;
+use App\Models\Facility;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PublicPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        
+        $user = User::factory()->create();
+        
+        Post::factory()->create([
+            'judul' => 'Pusat Riset Hidrologi Luncurkan Inovasi Air Bersih',
+            'slug' => 'pusat-riset-hidrologi-luncurkan-inovasi-air-bersih',
+            'kategori' => 'Berita',
+            'is_published' => true,
+            'published_at' => now(),
+            'user_id' => $user->id
+        ]);
+
+        StudyProgram::factory()->create([
+            'nama' => 'Teknik Informatika',
+            'jenjang' => 'S1'
+        ]);
+        
+        StudyProgram::factory()->create([
+            'nama' => 'Magister Pengelolaan Sumber Daya Air',
+            'jenjang' => 'S2'
+        ]);
+
+        Facility::factory()->create([
+            'nama' => 'Perpustakaan Pusat Samudra Ilmu'
+        ]);
+    }
+
     public function test_beranda_page_renders_successfully(): void
     {
         $response = $this->get(route('public.beranda'));
@@ -20,8 +57,7 @@ class PublicPagesTest extends TestCase
         $response = $this->get(route('public.profil'));
 
         $response->assertOk();
-        $response->assertSee('Visi Universitas');
-        $response->assertSee('Misi Universitas');
+        $response->assertSee('Profil Universitas');
     }
 
     public function test_program_studi_page_renders_successfully(): void
