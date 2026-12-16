@@ -23,7 +23,7 @@ class PageController extends Controller
     public function store(PageRequest $request)
     {
         $data = $request->validated();
-        $data['slug'] = Str::slug($data['judul']);
+        $data['slug'] = $this->uniqueSlug($data['judul']);
         Page::create($data);
         return redirect()->route('admin.pages.index');
     }
@@ -32,7 +32,9 @@ class PageController extends Controller
 
     public function update(PageRequest $request, Page $page)
     {
-        $page->update($request->validated());
+        $data = $request->validated();
+        $data['slug'] = $this->uniqueSlug($data['judul'], $page->id);
+        $page->update($data);
         return redirect()->route('admin.pages.index');
     }
 
@@ -40,5 +42,16 @@ class PageController extends Controller
     {
         $page->delete();
         return redirect()->route('admin.pages.index');
+    }
+
+    private function uniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($title);
+        $slug = $base;
+        $suffix = 2;
+        while (Page::where('slug', $slug)->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base . '-' . $suffix++;
+        }
+        return $slug;
     }
 }

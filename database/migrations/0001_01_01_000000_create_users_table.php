@@ -17,7 +17,9 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin', 'editor'])->default('editor');
+            // A string is portable across PostgreSQL, MySQL, and SQLite.
+            // Role values are validated at the application boundary.
+            $table->string('role', 20)->default('editor');
             $table->rememberToken();
             $table->timestamps();
         });

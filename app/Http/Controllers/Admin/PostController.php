@@ -29,7 +29,7 @@ class PostController extends Controller
     public function store(PostRequest $request)
     {
         $data = $request->validated();
-        $data['slug'] = Str::slug($data['judul']);
+        $data['slug'] = $this->uniqueSlug($data['judul']);
         $data['user_id'] = auth()->id();
 
         if ($request->hasFile('thumbnail_file')) {
@@ -48,6 +48,7 @@ class PostController extends Controller
     public function update(PostRequest $request, Post $post)
     {
         $data = $request->validated();
+        $data['slug'] = $this->uniqueSlug($data['judul'], $post->id);
         if ($request->hasFile('thumbnail_file')) {
             if ($post->thumbnail) Storage::disk('public')->delete($post->thumbnail);
             $data['thumbnail'] = $request->file('thumbnail_file')->store('posts', 'public');
@@ -61,5 +62,16 @@ class PostController extends Controller
         if ($post->thumbnail) Storage::disk('public')->delete($post->thumbnail);
         $post->delete();
         return redirect()->route('admin.posts.index')->with('success', 'Berita dihapus.');
+    }
+
+    private function uniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($title);
+        $slug = $base;
+        $suffix = 2;
+        while (Post::where('slug', $slug)->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base . '-' . $suffix++;
+        }
+        return $slug;
     }
 }
